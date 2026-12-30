@@ -69,6 +69,15 @@ body{margin:0;font-size:14px}*{box-sizing:border-box}#stage.still .card{animatio
 .pl svg.mini{width:20px;height:34px;flex:none}.pl .d{font-size:17px}.pl .d{align-items:center}.pl .d span:first-of-type{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .opt>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.sw{width:34px;height:34px;padding:0;border-radius:50%}.chip{padding:8px 10px}
 .opt button[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:1px}
+
+#event{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:linear-gradient(110deg,#223d32,#42694c);color:#fff;box-shadow:0 3px 12px #0002}
+#event .emoji{font-size:26px}#event b{display:block;font:800 18px "Barlow Condensed",sans-serif;text-transform:uppercase}
+#event small{display:block;opacity:.9;font-size:11px;line-height:1.35}
+#hand .card{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+#hand .card:not(.off):active{transform:translateY(-5px) scale(1.02)}
+#deckinfo{font-size:11px;color:var(--mute);text-align:center}
+#stage strong{line-height:1.4}
+@media(prefers-reduced-motion:no-preference){#event{animation:eventIn .35s ease-out}@keyframes eventIn{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}}
 </style></head><body><main id="app"><p>Chargement…</p></main>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -129,28 +138,78 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
 
-/* moteur de jeu */
+/* moteur de jeu — pioche dynamique et événements */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function deck(){const d=[];[[2,10],[5,10],[8,10],[10,12],[20,4]].forEach(([v,n])=>{for(let i=0;i<n;i++)d.push({t:"dist",v})});H.forEach((_,h)=>{for(let i=0;i<3;i++)d.push({t:"attaque",h});for(let i=0;i<5;i++)d.push({t:"parade",h});d.push({t:"botte",h})});return shuffle(d)}
-function draw(p){if(!S.deck.length){S.deck=shuffle(S.bin);S.bin=[]}if(S.deck.length)S.p[p].hand.push(S.deck.pop())}
-function newGame(seats,n){S={n,deck:deck(),bin:[],turn:0,last:null,end:null,log:"Le départ est donné !",p:seats.map((x,i)=>({look:x.look||botLook(i),uid:x.uid||null,n:x.n,ai:!x.uid,km:0,e:MAX,block:null,mur:false,imm:[],hand:[],at:x.uid?null:anyAtout(),used:false}))};
+const EVENTS=[
+{ id:"boue",icon:"🟤",name:"Sentier boueux",desc:"Les longues distances coûtent 1 ⚡ supplémentaire.",rule:"Les cartes de 10 et 20 mi coûtent 1 ⚡ de plus." },
+{ id:"descente",icon:"⛰️",name:"Grande descente",desc:"Les longues distances deviennent plus faciles.",rule:"Les cartes de 10 et 20 mi coûtent 1 ⚡ de moins." },
+{ id:"ravito",icon:"🥤",name:"Ravitaillement surprise",desc:"Défausser rapporte 2 ⚡ au lieu de 1.",rule:"Chaque défausse rend 2 ⚡." },
+{ id:"brouillard",icon:"🌫️",name:"Brouillard épais",desc:"Impossible de jouer une carte de 10 ou 20 mi.",rule:"Les cartes de 10 et 20 mi sont temporairement injouables." },
+{ id:"vent",icon:"💨",name:"Vent dans le dos",desc:"Les cartes de 2, 5 et 8 mi font avancer de 2 mi supplémentaires.",rule:"Les cartes de 2, 5 et 8 mi ajoutent +2 mi." },
+{ id:"orage",icon:"⛈️",name:"Orage en altitude",desc:"Les cartes de 20 mi sont injouables.",rule:"La carte de 20 mi est temporairement injouable." },
+{ id:"nuit",icon:"🌙",name:"Nuit noire",desc:"Les longues distances coûtent 1 ⚡ supplémentaire.",rule:"Les cartes de 10 et 20 mi coûtent 1 ⚡ de plus." },
+{ id:"fete",icon:"🎉",name:"Ambiance au ravito",desc:"Les attaques rapportent un petit regain d'énergie à leur lanceur.",rule:"Jouer une attaque rend 1 ⚡ (maximum 3)." }
+];
+function eventTick(){if(S.n%6===0){let pool=EVENTS.filter(e=>e.id!==S.event?.id);S.event=pool[Math.random()*pool.length|0];S.log+=" · "+S.event.icon+" "+S.event.name}}
+function drawWeight(c,p){
+ const me=S.p[p],hand=me.hand||[],same=hand.filter(x=>x.t===c.t).length;
+ let w=1;
+ if(c.t==="dist"){
+   const distances=hand.filter(x=>x.t==="dist").length;
+   if(!distances)w*=1.8;
+   if(me.e===0&&c.v<=8)w*=1.45;
+   if(me.e>=2&&c.v>=10)w*=1.18;
+   if(c.v===20&&me.e<2)w*=.38;
+   if(S.event?.id==="brouillard"||S.event?.id==="orage")w*=c.v>=10?.7:1;
+ }else if(c.t==="parade"){
+   const needed=c.h===MUR?me.mur:me.block===c.h;
+   w*=needed?3.5:.48;
+ }else if(c.t==="attaque"){
+   const targets=S.p.filter((o,i)=>i!==p&&!o.imm.includes(c.h)&&(c.h===MUR?!o.mur:o.block===null));
+   w*=targets.length?1.25:.38;
+   if(!hand.some(x=>x.t==="attaque"))w*=1.35;
+ }else if(c.t==="botte"){
+   w*=hand.some(x=>x.t==="botte")?.78:1.5;
+   if(c.h===MUR?me.mur:me.block===c.h)w*=.65;
+ }
+ if(same>=2)w*=Math.max(.45,1-(same-1)*.18);
+ const drought=S.drought||{};
+ w*=1+Math.min(2.5,(drought[c.t]||0)*.22);
+ return Math.max(.08,w);
+}
+function draw(p){
+ if(!S.deck.length){S.deck=shuffle(S.bin);S.bin=[]}
+ if(!S.deck.length)return;
+ const weights=S.deck.map(c=>drawWeight(c,p)),total=weights.reduce((a,b)=>a+b,0);
+ let r=Math.random()*total,index=weights.findIndex(w=>(r-=w)<=0);
+ if(index<0)index=S.deck.length-1;
+ const card=S.deck.splice(index,1)[0];S.p[p].hand.push(card);
+ S.drought=S.drought||{dist:0,attaque:0,parade:0,botte:0};
+ Object.keys(S.drought).forEach(k=>S.drought[k]++);
+ S.drought[card.t]=0;
+}
+function distanceCost(v){let c=cost(v);if(S.event?.id==="boue"||S.event?.id==="nuit"){if(v>=10)c++}
+ if(S.event?.id==="descente"&&v>=10)c=Math.max(0,c-1);return c}
+
+function newGame(seats,n){S={n,deck:deck(),bin:[],turn:0,last:null,end:null,log:"Le départ est donné !",event:EVENTS[Math.random()*EVENTS.length|0],drought:{dist:0,attaque:0,parade:0,botte:0},p:seats.map((x,i)=>({look:x.look||botLook(i),uid:x.uid||null,n:x.n,ai:!x.uid,km:0,e:MAX,block:null,mur:false,imm:[],hand:[],at:x.uid?null:anyAtout(),used:false}))};
 for(let i=0;i<6;i++)S.p.forEach((_,p)=>draw(p));draw(0);return S}
 function why(p,c,t){const me=S.p[p];
-if(c.t==="dist"){if(me.block!==null)return"Tu es bloqué : "+H[me.block][0];if(me.mur&&c.v>5)return"Le Mur limite à 5 mi";if(cost(c.v)>me.e)return"Pas assez d'énergie";return""}
+if(c.t==="dist"){if(me.block!==null)return"Tu es bloqué : "+H[me.block][0];if(me.mur&&c.v>5)return"Le Mur limite à 5 mi";if(S.event?.id==="brouillard"&&c.v>=10)return"Le brouillard bloque les longues distances";if(S.event?.id==="orage"&&c.v===20)return"L'orage rend les 20 mi impossibles";if(distanceCost(c.v)>me.e)return"Pas assez d'énergie";return""}
 if(c.t==="parade")return(c.h===MUR?me.mur:me.block===c.h)?"":"Rien à réparer avec cette carte";
 if(c.t==="attaque"){const ok=i=>{const o=S.p[i];return i!==p&&!o.imm.includes(c.h)&&!(c.h===MUR?o.mur:o.block!==null)};
 if(t!==undefined)return S.p[t]&&ok(t)?"":"Cible impossible";return S.p.some((_,i)=>ok(i))?"":"Aucun adversaire à piéger"}
 return""}
 function apply(i,discard,t){const p=S.turn,me=S.p[p],c=me.hand[i];if(!c||!ready()||S.end!==null||(!discard&&why(p,c,c.t==="attaque"?t??-1:undefined)))return false;
 me.hand.splice(i,1);let again=false,txt;S.hit=null;
-if(discard){S.bin.push(c);me.e=Math.min(MAX,me.e+1);txt=`${me.n} marche et récupère 1 ⚡`;S.last={p,c:null}}
+if(discard){S.bin.push(c);const gain=S.event?.id==="ravito"?2:1;me.e=Math.min(MAX,me.e+gain);txt=`${me.n} marche et récupère ${gain} ⚡`;S.last={p,c:null}}
 else{S.last={p,c};
-if(c.t==="dist"){me.km=Math.min(100,me.km+c.v);me.e-=cost(c.v);txt=`${me.n} avance de ${c.v} mi`}
+if(c.t==="dist"){const bonus=S.event?.id==="vent"&&c.v<=8?2:0,move=c.v+bonus;me.km=Math.min(100,me.km+move);me.e-=distanceCost(c.v);txt=`${me.n} avance de ${move} mi${bonus?" (vent dans le dos !)":""}`}
 if(c.t==="parade"){c.h===MUR?me.mur=false:me.block=null;txt=`${me.n} se répare : ${name(c)}`}
-if(c.t==="attaque"){const o=S.p[t];if(o.at==="mental"&&!o.used){o.used=true;txt=`🧠 ${o.n} a un Mental d'acier : ${name(c)} ne passe pas !`}else{c.h===MUR?o.mur=true:o.block=c.h;S.hit=t;txt=`${me.n} piège ${o.n} : ${name(c)} !`}}
+if(c.t==="attaque"){const o=S.p[t];if(o.at==="mental"&&!o.used){o.used=true;txt=`🧠 ${o.n} a un Mental d'acier : ${name(c)} ne passe pas !`}else{c.h===MUR?o.mur=true:o.block=c.h;S.hit=t;txt=`${me.n} piège ${o.n} : ${name(c)} !`}if(S.event?.id==="fete")me.e=Math.min(MAX,me.e+1)}
 if(c.t==="botte"){me.imm.push(c.h);if(c.h===MUR)me.mur=false;else if(me.block===c.h)me.block=null;again=true;txt=`${me.n} sort sa botte ${name(c)} et rejoue !`}
 else S.bin.push(c)}
-S.log=txt;S.n++;
+S.log=txt;S.n++;eventTick();
 if(me.km>=100)S.end=p;else{S.turn=again?p:(p+1)%S.p.length;draw(S.turn)}
 return true}
 function aiMove(){const p=S.turn,me=S.p[p];
@@ -214,7 +273,7 @@ if(me.at==="souffle")me.e=MAX;
 if(me.at==="raccourci"){me.km=Math.min(100,me.km+10);if(me.km>=100)S.end=p}
 if(me.at==="sac"){const k=me.hand.length;S.bin.push(...me.hand.splice(0));for(let i=0;i<k;i++)draw(p)}
 if(me.at==="barre"){S.p[t].e=0;txt+=` ${S.p[t].n} est à plat.`;S.hit=t}else S.hit=null;
-S.last={p,c:null};S.log=txt;S.n++;return true}
+S.last={p,c:null};S.log=txt;S.n++;eventTick();return true}
 /* choix simultanés : le compteur de coups ne bouge pas */
 const choose=(i,a)=>act(S.n,()=>{if(S.p[i].at)return false;S.p[i].at=a});
 
@@ -303,6 +362,7 @@ app().querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>choose(me,b.dataset.
 on("force",()=>act(S.n,()=>{S.p.forEach(q=>q.at=q.at||anyAtout())}));on("quit",leave)}
 function render(){if(editing){if(!(room&&room.game))return;editing=null}if(!ref)return home();if(!room)return;if(!S)return lobby();
 if(!ready())return picking();
+S.event=S.event||EVENTS[Math.random()*EVENTS.length|0];S.drought=S.drought||{dist:0,attaque:0,parade:0,botte:0};
 const p=S.turn,q=S.p[p],me=mySeat(),ended=S.end!==null,mine=!ended&&me===p;
 const title=ended?(S.end===me?"Tu franchis la ligne !":`${esc(S.p[S.end].n)} franchit la ligne !`):mine?"À toi de jouer !":`Tour de ${esc(q.n)}`;
 const sub=ended?"Finisher 🏁":mine?"1. Touche une carte  2. Joue-la ou défausse":q.ai?"Réflexion…":"Patiente, ton tour arrive";
@@ -316,13 +376,16 @@ let atout="";
 if(me>=0&&!ended){const m=S.p[me],a=AT[m.at],w=mine?powerWhy(me):"";
 const btn=!mine||m.used||m.at==="mental"?"":m.at==="barre"?S.p.map((o,i)=>powerWhy(me,i)?"":`<button data-w="${i}">Épuiser ${esc(o.n)}</button>`).join(""):`<button id="pow" ${w?"disabled":""}>Utiliser</button>`;
 atout=`<div id="atout" class="${m.used?"used":""}"><span>${a[0]}</span><div><b>${a[1]}</b><small>${m.used?"Déjà utilisé":w&&w!=="non"?w:a[2]+" 🤫"}</small></div><div class="row">${btn}</div></div>`}
+const ev=S.event||EVENTS[0];
 app().innerHTML=`<div id="banner" style="--c:${COL[ended?S.end:p]}"><div class="d">${title}</div><small>${sub}</small></div>${warn()}
+<div id="event"><span class="emoji">${ev.icon}</span><div><b>${ev.name}</b><small>${ev.desc}</small></div></div>
 <div id="board">${board()}</div>
 <div id="players">${S.p.map((x,i)=>`<div class="pl${i===p&&!ended?" on":""}" style="--c:${COL[i]}"><div class="d">${portrait(x.look,"mini")}<span>${esc(x.n)}</span><span>${x.km} mi</span></div><span class="pips" aria-label="${x.e} énergie">${"⚡".repeat(x.e)}<i>${"⚡".repeat(MAX-x.e)}</i></span> ${[x.block!==null?H[x.block][0]:"",x.mur?"Mur":""].filter(Boolean).map(t=>`<span class="warn">${t}</span>`).join(" · ")}${x.imm.length?` 🛡${x.imm.length}`:""} <span title="Atout">${x.used?AT[x.at][0]:"❔"}</span></div>`).join("")}</div>
 ${atout}<div id="stage" class="${S.n===seen?"still":""}">${stage}</div>${acts}
 <div id="hand">${ended?"":hand.map((k,i)=>cardHTML(k,"button",(mine&&why(me,k)?"off ":"")+(mine&&sel===i?"sel":""))).join("")}</div>
+<div id="deckinfo">${S.deck.length} cartes dans la pioche · ${S.bin.length} dans la défausse · Pioche dynamique active</div>
 ${isHost()&&!ended&&!q.ai&&!mine?`<button id="bot">${esc(q.n)} ne répond plus : l'ordi prend sa place</button>`:""}
-<details><summary>Règles</summary><p>Le premier à 100 miles gagne. Chacun choisit un atout secret, utilisable une fois. À chaque tour, on pioche puis on joue ou défausse une carte.</p><p>Énergie : 3 maximum. 10 mi coûtent 1 ⚡, 20 mi coûtent 2 ⚡. Défausser, c'est marcher : +1 ⚡.</p><p>Une attaque bloque jusqu'à la parade. Le Mur limite à 5 mi par carte. Une botte protège jusqu'à la fin et fait rejouer.</p><button id="out">Quitter la course</button></details>`;
+<details><summary>Règles</summary><p>Le premier à 100 miles gagne. Chacun choisit un atout secret, utilisable une fois. À chaque tour, on pioche puis on joue ou défausse une carte.</p><p>Énergie : 3 maximum. 10 mi coûtent 1 ⚡, 20 mi coûtent 2 ⚡. Défausser, c'est marcher : +1 ⚡.</p><p>Une attaque bloque jusqu'à la parade. Le Mur limite à 5 mi par carte. Une botte protège jusqu'à la fin et fait rejouer.</p><p><b>Événements :</b> toutes les 6 actions, les conditions du sentier changent (boue, descente, ravito, brouillard, vent, orage, nuit ou fête).</p><p><b>Pioche dynamique :</b> les cartes utiles à ta situation ont un poids plus élevé. Les cartes restent toutes dans le paquet et aucune famille n'est exclue.</p><button id="out">Quitter la course</button></details>`;
 const n=S.n;
 on("pow",()=>act(n,()=>power()));app().querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>act(n,()=>power(+b.dataset.w)));
 on("play",()=>act(n,()=>apply(sel0,false)));on("drop",()=>act(n,()=>apply(sel0,true)));const sel0=sel;
