@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ultra 100</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Inter:wght@400;600&display=swap">
+<style>
+/* colonne : bandeau de tour, plateau, coureurs, scène de jeu, main */
+:root{--bg:#f3efe4;--panel:#fffdf7;--fg:#17261f;--mute:#5a6a60;--line:#d8d1bd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a17;--panel:#18261f;--fg:#eef3ea;--mute:#9fb2a6;--line:#2e433a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a17;--panel:#18261f;--fg:#eef3ea;--mute:#9fb2a6;--line:#2e433a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding-block:10px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+h1,h2,.d{font-family:"Barlow Condensed",sans-serif;font-weight:800;text-transform:uppercase;margin:0}
+h1{font-size:44px;font-style:italic;line-height:1}
+button,input,select{font:inherit;color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:10px;min-width:0}
+button{cursor:pointer;font-weight:600;padding:12px}
+button:focus-visible{outline:3px solid #2f8fd0}
+button:disabled{opacity:.4;cursor:default}
+.go{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+svg{display:block;width:100%}
+#banner{border-radius:12px;padding:8px 12px;color:#fff;background:var(--c);text-align:center}
+#banner .d{font-size:28px;line-height:1.1}
+#banner small{font-size:13px}
+#board{border-radius:14px;overflow:hidden}
+#players{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pl{background:var(--panel);border:2px solid var(--line);border-left:8px solid var(--c);border-radius:10px;padding:5px 8px;font-size:12px;min-width:0}
+.pl.on{border-color:var(--c);box-shadow:0 0 0 3px var(--c)}
+.pl .d{font-size:19px;display:flex;justify-content:space-between;gap:4px;font-variant-numeric:tabular-nums}
+.pips{color:#e8a100;letter-spacing:1px}.pips i{opacity:.22;font-style:normal}
+.warn{color:#e0483b;font-weight:600}
+#stage{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:var(--panel);border:2px dashed var(--line);border-radius:14px;padding:10px}
+#stage .card{width:100px;animation:pop .35s ease-out}
+@keyframes pop{from{transform:translateY(40px) rotate(-12deg) scale(.6);opacity:0}}
+#hand{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.card{aspect-ratio:5/7;padding:0;border:3px solid #fff;border-radius:10px;overflow:hidden;background:var(--k);color:#fff;display:flex;flex-direction:column;box-shadow:0 2px 6px #0004;position:relative}
+.card .art{flex:1;min-height:0}.card .art svg{height:100%}
+.card .nm{background:#fffdf7;color:#17261f;font:800 14px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;min-height:30px;display:flex;align-items:center;justify-content:center;text-align:center;padding:1px}
+.card .tg{font:600 9px/1.6 Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.card.botte{border-color:#ffd34d}
+#hand .card.off{filter:grayscale(.85);opacity:.6}
+#hand .card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--fg);filter:none;opacity:1}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+.seat{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center}
+.seat span{width:14px;height:34px;border-radius:7px;background:var(--c)}
+.seat input,.seat select{padding:8px}
+details{color:var(--mute);line-height:1.5;font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+#net{color:#e0483b;font-weight:600;text-align:center;font-size:13px}
+.code{font:800 56px/1 "Barlow Condensed",sans-serif;letter-spacing:.15em;text-align:center}
+#name,#code{padding:12px}#code{text-transform:uppercase}
+body{margin:0;font-size:14px}*{box-sizing:border-box}#stage.still .card{animation:none}#hand .nm{font-size:12px;overflow-wrap:anywhere;min-width:0}#hand .card{min-width:0}
+</style></head><body><main id="app"><p>Chargement…</p></main>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
+<script>window.FIREBASE_CONFIG={
+apiKey:"AIzaSyBEL7D34J3L-52Yp5NXWkHeFe_d8B_TQDs",
+authDomain:"ultra-miles.firebaseapp.com",
+databaseURL:"https://ultra-miles-default-rtdb.europe-west1.firebasedatabase.app",
+projectId:"ultra-miles",
+storageBucket:"ultra-miles.firebasestorage.app",
+messagingSenderId:"157985394592",
+appId:"1:157985394592:web:7d24ee768031d3fbfd9ec5"};</script>
+<script>
+
+const COL=["#e4570f","#2472c8","#8a4bc4","#1d8a5a"];
+const H=[["Crampes","Électrolytes","Jambes d'acier"],["Fringale","Ravito","Estomac béton"],["Ampoules","Strapping","Pieds blindés"],["Nuit noire","Frontale","Chouette"],["Balisage perdu","Trace GPS","Traceur né"],["Mur","Bâtons","Chamois"]];
+const MUR=5,MAX=3;
+/* illustrations, viewBox 0 0 64 64 */
+const W='fill="#fff"',D='fill="#17261f"',Y='fill="#ffd34d"',R='fill="#e0483b"',L='fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+const pine=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0-18L9-4H4L12 8H-12L-4-4H-9Z" fill="#175c3c"/><rect x="${x-1.5*s}" y="${y+8*s}" width="${3*s}" height="${4*s}" fill="#6b4226"/>`;
+const runner=`<circle cx="38" cy="14" r="6" ${W}/><path d="M35 22L29 36L39 43L37 56M29 36L22 47L11 49M34 25L45 31L53 27M33 24L23 25L18 33" ${L}/>`;
+const DIST={2:`<path d="M0 64V46L22 26L40 48L50 38L64 52V64Z" fill="#175c3c"/><circle cx="48" cy="14" r="8" ${Y}/>${pine(16,46,.9)}`,
+5:`<path d="M0 64Q20 34 40 48T64 40V64Z" fill="#175c3c"/>${pine(12,34,1)}${pine(26,42,.7)}<path d="M36 64Q56 52 40 46" fill="none" stroke="#e8d3a0" stroke-width="5"/><circle cx="48" cy="16" r="8" ${Y}/>`,
+8:`<path d="M0 64L24 20L38 44L48 32L64 58V64Z" fill="#2d4a5c"/><path d="M24 20L17 33L23 30L27 35L31 32Z" ${W}/>${runner.replace('<circle','<g transform="translate(22 24) scale(.6)"><circle')}</g>`,
+10:`<path d="M0 64V58L64 44V64Z" fill="#175c3c"/>${runner}`,
+20:`<path d="M0 64L32 22L64 64Z" fill="#2d4a5c"/><path d="M32 22L22 35L29 33L33 38L42 35Z" ${W}/><path d="M32 22V6" ${L}/><path d="M33 6H50L45 11L50 16H33Z" ${Y}/>`};
+const ART={
+attaque:[`<path d="M22 6H34L33 30L46 46L54 48V58H38L22 36Z" ${W}/><path d="M46 6L34 28H43L36 46L58 20H48L56 6Z" ${Y}/>`,
+`<path d="M8 34H56Q54 56 32 56T8 34Z" ${W}/><path d="M18 24q-6-6 0-12M32 26q-6-8 0-16M46 24q-6-6 0-12" ${L}/><circle cx="24" cy="43" r="3" ${D}/><circle cx="40" cy="43" r="3" ${D}/><path d="M25 51q7-5 14 0" fill="none" stroke="#17261f" stroke-width="3"/>`,
+`<path d="M20 6H34V34Q56 36 56 48Q56 56 46 56H20Z" ${W}/><circle cx="22" cy="46" r="10" ${R}/><circle cx="19" cy="43" r="3" ${W}/><path d="M6 34l6 4M4 48h7M8 60l6-4" ${L}/>`,
+`<path d="M40 8A24 24 0 1 0 56 44A20 20 0 0 1 40 8Z" ${Y}/><circle cx="50" cy="16" r="3" ${W}/><circle cx="56" cy="30" r="2" ${W}/><circle cx="12" cy="10" r="2" ${W}/>`,
+`<rect x="29" y="14" width="6" height="46" ${W}/><path d="M12 14H44L52 21L44 28H12Z" ${Y}/><path d="M52 32H22L14 38L22 44H52Z" ${W}/><text x="30" y="26" font-size="14" font-weight="800" ${D}>???</text>`,
+`<path d="M2 60L40 6L50 20L56 16L62 60Z" fill="#7b5a48"/><path d="M40 6L31 19L39 18L44 23L50 20Z" ${W}/><path d="M36 30L30 42L40 40L34 56" fill="none" stroke="#3d2b22" stroke-width="3"/>`],
+parade:[`<rect x="24" y="4" width="16" height="9" rx="3" ${Y}/><path d="M20 20Q22 13 32 13T44 20V56Q44 60 38 60H26Q20 60 20 56Z" ${W}/><path d="M36 24L26 40H32L28 52L40 34H33Z" fill="#2472c8"/>`,
+`<path d="M10 16Q14 44 46 48L56 44L58 50Q44 62 26 54T4 22Z" ${Y}/><circle cx="44" cy="22" r="13" ${R}/><path d="M44 10q2-6 8-6" ${L}/>`,
+`<g transform="rotate(-40 32 32)"><rect x="4" y="22" width="56" height="20" rx="10" ${W}/><rect x="22" y="22" width="20" height="20" fill="#f2c9a0"/><g ${D}><circle cx="28" cy="28" r="2"/><circle cx="36" cy="28" r="2"/><circle cx="28" cy="36" r="2"/><circle cx="36" cy="36" r="2"/></g></g>`,
+`<path d="M4 34Q32 18 60 34" ${L}/><rect x="20" y="24" width="24" height="20" rx="6" ${D}/><circle cx="32" cy="34" r="7" ${Y}/><path d="M22 50l-6 10M32 50v11M42 50l6 10" fill="none" stroke="#ffd34d" stroke-width="4" stroke-linecap="round"/>`,
+`<rect x="16" y="12" width="32" height="40" rx="10" ${D}/><rect x="21" y="18" width="22" height="28" rx="4" ${W}/><path d="M25 42L30 34L27 28L38 23" fill="none" stroke="#e4570f" stroke-width="3"/><circle cx="38" cy="23" r="3" ${R}/><path d="M24 12V4H40V12M24 52v8h16v-8" ${L}/>`,
+`<path d="M16 8L40 60M48 8L24 60" ${L}/><path d="M12 6l8-4M44 2l8 4" stroke="#17261f" stroke-width="7" stroke-linecap="round"/><path d="M31 52h16M17 52h16" stroke="#ffd34d" stroke-width="4"/>`],
+botte:[`<path d="M32 4L56 12V32Q54 52 32 60Q10 52 8 32V12Z" ${W}/><path d="M26 14H38L36 30Q46 40 36 50H28L30 38Q22 30 26 14Z" fill="#6c7a89"/>`,
+`<path d="M32 4L56 12V32Q54 52 32 60Q10 52 8 32V12Z" ${W}/><circle cx="32" cy="30" r="16" fill="#9aa4ad"/><path d="M22 24h20M20 33h24M24 41h16M28 24v9M38 33v8" stroke="#5b646c" stroke-width="2" fill="none"/>`,
+`<path d="M32 4L56 12V32Q54 52 32 60Q10 52 8 32V12Z" ${W}/><g fill="#e4570f"><ellipse cx="31" cy="39" rx="10" ry="14"/><circle cx="22" cy="21" r="4"/><circle cx="31" cy="18" r="4"/><circle cx="40" cy="21" r="4"/></g>`,
+`<path d="M12 8L22 16H42L52 8V40Q50 60 32 60T12 40Z" fill="#8a5a34"/><circle cx="23" cy="28" r="10" ${W}/><circle cx="41" cy="28" r="10" ${W}/><circle cx="23" cy="28" r="5" ${D}/><circle cx="41" cy="28" r="5" ${D}/><path d="M28 36h8l-4 9Z" ${Y}/>`,
+`<circle cx="32" cy="32" r="28" ${W}/><circle cx="32" cy="32" r="22" fill="none" stroke="#17261f" stroke-width="2"/><path d="M32 10L39 32H25Z" ${R}/><path d="M32 54L25 32H39Z" ${D}/>`,
+`<path d="M18 26Q10 4 24 4Q18 12 28 22ZM46 26Q54 4 40 4Q46 12 36 22Z" ${D}/><path d="M18 22H46L42 46L32 60L22 46Z" fill="#b07842"/><path d="M26 40L32 60L38 40Z" ${W}/><circle cx="26" cy="32" r="3" ${D}/><circle cx="38" cy="32" r="3" ${D}/>`]};
+const TYPE={dist:["Distance",null],attaque:["Attaque","#c4372c"],parade:["Parade","#1d8a5a"],botte:["Botte","#4b3a8f"]};
+const DC={2:"#6fae8f",5:"#4f9bb5",8:"#3f7fc0",10:"#e07a2a",20:"#c2457a"};
+const svg=c=>`<svg viewBox="0 0 64 64" aria-hidden="true">${c.t==="dist"?DIST[c.v]:ART[c.t][c.h]}</svg>`;
+const cost=v=>v===20?2:v===10?1:0;
+const name=c=>c.t==="dist"?c.v+" km":H[c.h][{attaque:0,parade:1,botte:2}[c.t]];
+const cardHTML=(c,tag="div",attr="")=>`<${tag} class="card ${c.t} ${attr}" style="--k:${c.t==="dist"?DC[c.v]:TYPE[c.t][1]}"><span class="tg">${c.t==="dist"?(cost(c.v)?"⚡".repeat(cost(c.v)):"facile"):TYPE[c.t][0]}</span><span class="art">${svg(c)}</span><span class="nm">${name(c)}</span></${tag}>`;
+
+
+const V="13.5.1";
+let uid=null,db=null,code=null,room=null,ref=null,S=null,sel=null,aiTimer=null,seen=-1,online=true,note="";
+const app=()=>document.getElementById("app");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+
+/* moteur de jeu */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function deck(){const d=[];[[2,10],[5,10],[8,10],[10,12],[20,4]].forEach(([v,n])=>{for(let i=0;i<n;i++)d.push({t:"dist",v})});H.forEach((_,h)=>{for(let i=0;i<3;i++)d.push({t:"attaque",h});for(let i=0;i<5;i++)d.push({t:"parade",h});d.push({t:"botte",h})});return shuffle(d)}
+function draw(p){if(!S.deck.length){S.deck=shuffle(S.bin);S.bin=[]}if(S.deck.length)S.p[p].hand.push(S.deck.pop())}
+function newGame(seats,n){S={n,deck:deck(),bin:[],turn:0,last:null,end:null,log:"Le départ est donné !",p:seats.map(x=>({uid:x.uid||null,n:x.n,ai:!x.uid,km:0,e:MAX,block:null,mur:false,imm:[],hand:[]}))};
+for(let i=0;i<6;i++)S.p.forEach((_,p)=>draw(p));draw(0);return S}
+function why(p,c,t){const me=S.p[p];
+if(c.t==="dist"){if(me.block!==null)return"Tu es bloqué : "+H[me.block][0];if(me.mur&&c.v>5)return"Le Mur limite à 5 km";if(cost(c.v)>me.e)return"Pas assez d'énergie";return""}
+if(c.t==="parade")return(c.h===MUR?me.mur:me.block===c.h)?"":"Rien à réparer avec cette carte";
+if(c.t==="attaque"){const ok=i=>{const o=S.p[i];return i!==p&&!o.imm.includes(c.h)&&!(c.h===MUR?o.mur:o.block!==null)};
+if(t!==undefined)return S.p[t]&&ok(t)?"":"Cible impossible";return S.p.some((_,i)=>ok(i))?"":"Aucun adversaire à piéger"}
+return""}
+function apply(i,discard,t){const p=S.turn,me=S.p[p],c=me.hand[i];if(!c||S.end!==null||(!discard&&why(p,c,c.t==="attaque"?t??-1:undefined)))return false;
+me.hand.splice(i,1);let again=false,txt;
+if(discard){S.bin.push(c);me.e=Math.min(MAX,me.e+1);txt=`${me.n} marche et récupère 1 ⚡`;S.last={p,c:null}}
+else{S.last={p,c};
+if(c.t==="dist"){me.km=Math.min(100,me.km+c.v);me.e-=cost(c.v);txt=`${me.n} avance de ${c.v} km`}
+if(c.t==="parade"){c.h===MUR?me.mur=false:me.block=null;txt=`${me.n} se répare : ${name(c)}`}
+if(c.t==="attaque"){const o=S.p[t];c.h===MUR?o.mur=true:o.block=c.h;txt=`${me.n} piège ${o.n} : ${name(c)} !`}
+if(c.t==="botte"){me.imm.push(c.h);if(c.h===MUR)me.mur=false;else if(me.block===c.h)me.block=null;again=true;txt=`${me.n} sort sa botte ${name(c)} et rejoue !`}
+else S.bin.push(c)}
+S.log=txt;S.n++;
+if(me.km>=100)S.end=p;else{S.turn=again?p:(p+1)%S.p.length;draw(S.turn)}
+return true}
+function aiMove(){const p=S.turn,me=S.p[p];
+const target=c=>S.p.map((o,i)=>i).filter(i=>!why(p,c,i)).sort((a,b)=>S.p[b].km-S.p[a].km)[0];
+const score=c=>{if(why(p,c))return -1;if(c.t==="dist")return me.km+c.v>=100?100:30+c.v-cost(c.v)*3;if(c.t==="parade")return 80;if(c.t==="botte")return(c.h===MUR?me.mur:me.block===c.h)?90:45;return 40+S.p[target(c)].km/4};
+let best=0;me.hand.forEach((c,i)=>{if(score(c)>score(me.hand[best]))best=i});
+const b=me.hand[best];if(score(b)>=0)return apply(best,false,b.t==="attaque"?target(b):undefined);
+const keep=(c,i)=>c.t==="botte"?9:c.t!=="dist"&&me.hand.findIndex(x=>x.t===c.t&&x.h===c.h)<i?0:c.t==="dist"?4+c.v/10:c.t==="parade"?3:2.5;
+let worst=0;me.hand.forEach((c,i)=>{if(keep(c,i)<keep(me.hand[worst],worst))worst=i});return apply(worst,true)}
+
+/* plateau : un sentier qui monte et descend */
+const PTS=[[12,138],[60,108],[95,122],[140,62],[175,90],[220,40],[252,82],[285,66],[345,112]];
+function at(km){const seg=PTS.slice(1).map((b,i)=>Math.hypot(b[0]-PTS[i][0],b[1]-PTS[i][1]));let d=seg.reduce((a,b)=>a+b)*km/100;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const a=PTS[i],b=PTS[i+1],k=d/seg[i];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}d-=seg[i]}}
+function board(){const line="M"+PTS.join("L");
+return`<svg viewBox="0 0 360 160" role="img" aria-label="${S.p.map(q=>esc(q.n)+" "+q.km+" km").join(", ")}">
+<rect width="360" height="160" fill="#8fd0ee"/><circle cx="318" cy="28" r="14" ${Y}/><g ${W} opacity=".9"><ellipse cx="70" cy="28" rx="24" ry="8"/><ellipse cx="86" cy="23" rx="14" ry="9"/></g>
+<path d="M0 120L60 60L100 95L220 22L290 80L320 62L360 92V160H0Z" fill="#6d8ba0"/><path d="M220 22L196 37L212 36L222 44L231 36L242 40Z" ${W}/>
+<path d="${line}L360 118V160H0V146Z" fill="#4c9a5f"/>${[[30,148,.8],[78,142,1],[122,126,.7],[165,135,1.1],[205,108,.8],[262,128,1],[305,135,.8],[340,142,.9]].map(a=>pine(...a)).join("")}
+<path d="${line}" fill="none" stroke="#e8d3a0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="${line}" fill="none" stroke="#8a6a3a" stroke-width="1.5" stroke-dasharray="4 5"/>
+${[25,50,75].map(k=>{const[x,y]=at(k);return`<rect x="${x-10}" y="${y+7}" width="20" height="11" rx="3" ${W}/><text x="${x}" y="${y+15.5}" font-size="8" font-weight="800" text-anchor="middle" ${D}>${k}</text>`}).join("")}
+<path d="M338 112V82H356V112" fill="none" stroke="#17261f" stroke-width="3"/><rect x="334" y="76" width="25" height="10" ${R}/><text x="346.5" y="84" font-size="7" font-weight="800" text-anchor="middle" ${W}>100</text>
+${S.p.map((q,i)=>{const[x,y]=at(q.km),same=S.p.slice(0,i).filter(o=>Math.abs(o.km-q.km)<5).length,cy=y-14-same*17;return`<g>${i===S.turn?`<circle cx="${x}" cy="${cy}" r="13" fill="none" stroke="#fff" stroke-width="3"/>`:""}<circle cx="${x}" cy="${cy}" r="10" fill="${COL[i]}" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${cy+4}" font-size="11" font-weight="800" text-anchor="middle" ${W}>${esc([...q.n][0].toUpperCase())}</text></g>`}).join("")}</svg>`}
+
+
+
+/* partie en ligne */
+const fail=e=>{note="Erreur de connexion : "+(e&&(e.code||e.message)||e);render()};
+const isHost=()=>room&&room.host===uid;
+const mySeat=()=>S?S.p.findIndex(q=>q.uid===uid):-1;
+/* modifie la partie si personne n'a joué entre-temps */
+function act(n,change){return ref.child("game").transaction(cur=>{if(cur===null)return cur;S=JSON.parse(cur);if(S.n!==n||change()===false)return;return JSON.stringify(S)}).then(()=>{S=room&&room.game?JSON.parse(room.game):null;sel=null;render()}).catch(fail)}
+function watch(c){code=c;ref=db.ref("rooms/"+c);store("u100room",c);
+ref.on("value",snap=>{room=snap.val();if(!room){leave();return}
+const before=S?S.turn:null;S=room.game?JSON.parse(room.game):null;
+if(S&&S.n!==seen){sel=null;if(mySeat()===S.turn&&before!==S.turn&&navigator.vibrate)navigator.vibrate(200)}
+render();if(S)seen=S.n;schedule()},fail)}
+function schedule(){clearTimeout(aiTimer);if(!isHost()||!S||S.end!==null||!S.p[S.turn].ai)return;const n=S.n;aiTimer=setTimeout(()=>act(n,aiMove),2200)}
+function leave(){clearTimeout(aiTimer);if(ref)ref.off();ref=room=S=code=null;seen=-1;store("u100room",null);home()}
+function myName(){const n=$("name").value.trim();if(!n){note="Écris d'abord ton prénom.";home();return null}store("u100name",n);return n}
+async function create(){const n=myName();if(!n)return;try{const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c,snap;
+do{c=Array.from({length:5},()=>A[Math.random()*A.length|0]).join("");snap=await db.ref("rooms/"+c).once("value")}while(snap.val());
+await db.ref("rooms/"+c).set({host:uid,bots:0,players:{[uid]:{n,at:Date.now()}}});note="";watch(c)}catch(e){fail(e)}}
+async function join(){const n=myName();if(!n)return;const c=$("code").value.trim().toUpperCase();try{
+const r=/^[A-Z0-9]{5}$/.test(c)?(await db.ref("rooms/"+c).once("value")).val():null;
+if(!r){note="Aucune partie avec ce code.";return home()}
+if(!(r.players||{})[uid]){if(r.game){note="Cette course est déjà partie.";return home()}
+const res=await db.ref("rooms/"+c+"/players").transaction(ps=>{if(ps===null)return ps;if(Object.keys(ps).length+(r.bots||0)>=4)return;ps[uid]={n,at:Date.now()};return ps});
+if(!res.committed){note="La partie est complète.";return home()}}
+note="";watch(c)}catch(e){fail(e)}}
+const humans=()=>Object.entries(room.players||{}).sort((a,b)=>a[1].at-b[1].at).map(([id,p])=>({uid:id,n:p.n}));
+function seatsNow(){const h=humans();return h.concat(Array.from({length:Math.min(room.bots||0,4-h.length)},(_,i)=>({n:"Robot "+(i+1)})))}
+const launch=()=>ref.child("game").set(JSON.stringify(newGame(seatsNow(),(S?S.n:0)+1))).catch(fail);
+
+/* écrans */
+function on(id,f){const e=$(id);if(e)e.onclick=f}
+const warn=()=>`<div id="net">${online?esc(note):"Connexion perdue, reconnexion…"}</div>`;
+function home(){const q=new URLSearchParams(location.search).get("partie")||"",n=$("name")?$("name").value:store("u100name")||"",c=$("code")?$("code").value:q;
+app().innerHTML=`<h1>Ultra 100</h1>${warn()}<input id="name" placeholder="Ton prénom" aria-label="Ton prénom" maxlength="12" value="${esc(n)}">
+<button class="go" id="create">Créer une partie</button><h2>Ou rejoindre</h2>
+<input id="code" placeholder="Code à 5 caractères" aria-label="Code de la partie" maxlength="5" autocapitalize="characters" value="${esc(c)}"><button id="join">Rejoindre</button>`;
+on("create",create);on("join",join)}
+function lobby(){const seats=seatsNow(),h=humans().length;
+app().innerHTML=`<h1>Ultra 100</h1>${warn()}<div>Code de la partie</div><div class="code">${esc(code)}</div><button id="share">Envoyer l'invitation</button>
+${seats.map((s,i)=>`<div class="pl" style="--c:${COL[i]}"><div class="d"><span>${esc(s.n)}</span><span>${s.uid===uid?"toi":s.uid?"prêt":"ordi"}</span></div></div>`).join("")}
+${isHost()?`<div class="row"><button id="less" ${room.bots?"":"disabled"}>Retirer un robot</button><button id="more" ${seats.length<4?"":"disabled"}>Ajouter un robot</button></div><button class="go" id="start" ${seats.length>1?"":"disabled"}>Prendre le départ</button>`:`<div>En attente du départ…</div>`}
+<button id="quit">Quitter</button>`;
+on("share",()=>{const url=location.origin+location.pathname+"?partie="+code;
+const copy=()=>navigator.clipboard.writeText(url).then(()=>{note="Lien copié.";render()}).catch(()=>{note=url;render()});
+navigator.share?navigator.share({title:"Ultra 100",text:"Rejoins ma course ! Code "+code,url}).catch(()=>{}):copy()});
+on("more",()=>ref.child("bots").set(seats.length-h+1));on("less",()=>ref.child("bots").set(Math.max(0,seats.length-h-1)));
+on("start",launch);on("quit",()=>{if(isHost())ref.remove();else ref.child("players/"+uid).remove();leave()})}
+function render(){if(!ref)return home();if(!room)return;if(!S)return lobby();
+const p=S.turn,q=S.p[p],me=mySeat(),ended=S.end!==null,mine=!ended&&me===p;
+const title=ended?(S.end===me?"Tu franchis la ligne !":`${esc(S.p[S.end].n)} franchit la ligne !`):mine?"À toi de jouer !":`Tour de ${esc(q.n)}`;
+const sub=ended?"Finisher 🏁":mine?"1. Touche une carte  2. Joue-la ou défausse":q.ai?"Réflexion…":"Patiente, ton tour arrive";
+const stage=ended?`<div class="d" style="font-size:24px">Classement</div>${[...S.p].sort((a,b)=>b.km-a.km).map((x,i)=>`<span>${i+1}. ${esc(x.n)} · ${x.km} km</span>`).join("")}<div class="row">${isHost()?`<button class="go" id="again">Revanche</button>`:""}<button id="quit">Quitter</button></div>`
+:`${S.last&&S.last.c?cardHTML(S.last.c):""}<strong aria-live="polite">${esc(S.log)}</strong>`;
+const hand=me>=0?S.p[me].hand:[],c=mine&&sel!==null?hand[sel]:null,err=c?why(p,c):"";
+let acts="";
+if(mine){const play=!c||err?`<button class="go" disabled>Jouer</button>`:c.t==="attaque"?S.p.map((o,i)=>why(p,c,i)?"":`<button class="go" data-t="${i}" style="background:${COL[i]};border-color:${COL[i]};color:#fff">Piéger ${esc(o.n)}</button>`).join(""):`<button class="go" id="play">Jouer ${name(c)}</button>`;
+acts=`<div class="warn" style="text-align:center;min-height:1.4em">${err}</div><div class="row">${play}<button id="drop" ${c?"":"disabled"}>Défausser +1 ⚡</button></div>`}
+app().innerHTML=`<div id="banner" style="--c:${COL[ended?S.end:p]}"><div class="d">${title}</div><small>${sub}</small></div>${warn()}
+<div id="board">${board()}</div>
+<div id="players">${S.p.map((x,i)=>`<div class="pl${i===p&&!ended?" on":""}" style="--c:${COL[i]}"><div class="d"><span>${esc(x.n)}</span><span>${x.km} km</span></div><span class="pips" aria-label="${x.e} énergie">${"⚡".repeat(x.e)}<i>${"⚡".repeat(MAX-x.e)}</i></span> ${[x.block!==null?H[x.block][0]:"",x.mur?"Mur":""].filter(Boolean).map(t=>`<span class="warn">${t}</span>`).join(" · ")}${x.imm.length?` 🛡${x.imm.length}`:""}</div>`).join("")}</div>
+<div id="stage" class="${S.n===seen?"still":""}">${stage}</div>${acts}
+<div id="hand">${ended?"":hand.map((k,i)=>cardHTML(k,"button",(mine&&why(me,k)?"off ":"")+(mine&&sel===i?"sel":""))).join("")}</div>
+${isHost()&&!ended&&!q.ai&&!mine?`<button id="bot">${esc(q.n)} ne répond plus : l'ordi prend sa place</button>`:""}
+<details><summary>Règles</summary><p>Le premier à 100 km gagne. À chaque tour, on pioche puis on joue ou défausse une carte.</p><p>Énergie : 3 maximum. 10 km coûtent 1 ⚡, 20 km coûtent 2 ⚡. Défausser, c'est marcher : +1 ⚡.</p><p>Une attaque bloque jusqu'à la parade. Le Mur limite à 5 km par carte. Une botte protège jusqu'à la fin et fait rejouer.</p><button id="out">Quitter la course</button></details>`;
+const n=S.n;
+on("play",()=>act(n,()=>apply(sel0,false)));on("drop",()=>act(n,()=>apply(sel0,true)));const sel0=sel;
+app().querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>act(n,()=>apply(sel0,false,+b.dataset.t)));
+on("bot",()=>{if(confirm("Remplacer ce joueur par l'ordinateur ?"))act(n,()=>{S.p[S.turn].ai=true;S.n++})});
+on("again",launch);on("quit",leave);on("out",()=>{if(confirm("Quitter la course ?"))leave()});
+if(mine)app().querySelectorAll("#hand .card").forEach((b,i)=>{b.setAttribute("aria-pressed",sel===i);b.onclick=()=>{sel=i;render()}})}
+
+async function boot(){const cfg=window.FIREBASE_CONFIG;
+if(!cfg||!cfg.databaseURL){app().innerHTML=`<h1>Ultra 100</h1><p>Il manque la configuration Firebase dans le fichier config.js (avec la ligne databaseURL).</p>`;return}
+if(!window.firebase){app().innerHTML=`<h1>Ultra 100</h1><p>Impossible de charger Firebase. Vérifie ta connexion et recharge la page.</p>`;return}
+try{firebase.initializeApp(cfg);db=firebase.database();uid=(await firebase.auth().signInAnonymously()).user.uid;
+db.ref(".info/connected").on("value",s=>{const v=!!s.val();if(v!==online){online=v;if(ref)render()}});
+const last=store("u100room"),asked=new URLSearchParams(location.search).get("partie");
+if(last&&(!asked||asked.toUpperCase()===last)){const r=(await db.ref("rooms/"+last).once("value")).val();if(r&&(r.players||{})[uid])return watch(last)}
+home()}catch(e){app().innerHTML=`<h1>Ultra 100</h1><p>Connexion impossible : ${esc(e.code||e.message)}. Vérifie que la connexion anonyme est activée dans Firebase.</p>`}}
+boot();
+</script></body></html>
