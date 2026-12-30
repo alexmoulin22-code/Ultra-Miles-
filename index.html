@@ -187,6 +187,331 @@ details p{margin:10px 0}
 @media(max-width:390px){#app{padding:18px 12px 28px;gap:11px}#hand{gap:6px;padding:8px}.card .nm{font-size:12px;min-height:29px}.card .tg{font-size:8px}.pl{padding:7px}.pl .d{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
+
+/* ================================================================
+   ULTRA MILES — REFONTE VISUELLE 2.0
+   Couche de présentation appliquée aux écrans existants.
+   Le moteur JavaScript, les IDs et Firebase restent inchangés.
+   ================================================================ */
+:root {
+  --bg: #0b1512 !important;
+  --panel: #17251e !important;
+  --fg: #f7f1e4 !important;
+  --mute: #aab9aa !important;
+  --line: #354b3d !important;
+  --accent: #ff7b36;
+  --accent2: #f4c95d;
+  --surface-hi: #22372b;
+  --surface-low: #101c16;
+}
+html { min-height:100%; background:#0b1512 !important; }
+body {
+  min-height:100vh;
+  margin:0 !important;
+  color:#f7f1e4 !important;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(84,133,91,.34), transparent 48%),
+    radial-gradient(ellipse at 100% 55%, rgba(255,123,54,.11), transparent 32%),
+    linear-gradient(155deg,#17291f 0%,#0b1512 55%,#101b16 100%) !important;
+  background-attachment:fixed !important;
+}
+#app {
+  width:min(1120px,100%);
+  max-width:1120px !important;
+  min-height:100svh;
+  margin:0 auto !important;
+  padding:clamp(18px,3vw,38px) clamp(14px,3vw,34px) 48px !important;
+  gap:16px !important;
+  position:relative;
+  isolation:isolate;
+}
+#app:before {
+  content:"ULTRA MILES  /  L'AVENTURE COMMENCE ICI" !important;
+  align-self:center !important;
+  display:inline-flex !important;
+  align-items:center;
+  gap:10px;
+  color:#f5ca67 !important;
+  font:800 10px/1 Inter, sans-serif !important;
+  letter-spacing:.24em !important;
+  padding:10px 16px !important;
+  border:1px solid rgba(245,202,103,.38) !important;
+  border-radius:999px !important;
+  background:linear-gradient(110deg,rgba(245,202,103,.13),rgba(245,202,103,.035)) !important;
+  box-shadow:0 8px 30px #0005,inset 0 1px #ffffff18 !important;
+}
+#app:after {
+  content:"TRAIL • STRATÉGIE • DÉPASSEMENT";
+  display:block;
+  text-align:center;
+  color:#829486;
+  font:700 9px/1.5 Inter,sans-serif;
+  letter-spacing:.28em;
+  padding-top:8px;
+  border-top:1px solid rgba(173,197,174,.12);
+}
+h1 {
+  text-align:center;
+  color:#fff4df !important;
+  font-size:clamp(52px,9vw,88px) !important;
+  line-height:.82 !important;
+  letter-spacing:-.025em !important;
+  text-shadow:0 5px 0 #111d16,0 12px 35px #0009 !important;
+  margin:8px 0 4px !important;
+}
+h1:after {
+  content:"THE TRAIL CARD GAME";
+  display:block;
+  margin-top:12px;
+  color:#ff8745;
+  font:800 10px/1 Inter,sans-serif;
+  letter-spacing:.42em;
+  text-shadow:none;
+}
+h2 {
+  color:#f4c95d !important;
+  font-size:clamp(25px,4vw,34px) !important;
+  letter-spacing:.04em !important;
+  padding:5px 0 2px;
+}
+#net {
+  color:#f8d98c !important;
+  background:rgba(244,201,93,.09) !important;
+  border:1px solid rgba(244,201,93,.25);
+  border-radius:12px !important;
+  padding:10px 14px !important;
+  font-size:11px !important;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+button,input,select {
+  color:#f8f2e7 !important;
+  background:linear-gradient(145deg,#263d30,#1b2c22) !important;
+  border:1px solid #49634f !important;
+  border-radius:14px !important;
+  min-height:44px;
+  box-shadow:0 5px 0 rgba(0,0,0,.2),0 10px 24px rgba(0,0,0,.12) !important;
+  transition:transform .18s ease,border-color .18s ease,filter .18s ease,box-shadow .18s ease !important;
+}
+button { padding:13px 17px !important; font-weight:800 !important; letter-spacing:.015em; }
+button:hover:not(:disabled) {
+  transform:translateY(-3px) !important;
+  border-color:#f4c95d !important;
+  filter:brightness(1.09);
+  box-shadow:0 8px 0 rgba(0,0,0,.18),0 16px 30px #0005 !important;
+}
+button:active:not(:disabled) { transform:translateY(1px) !important; }
+button:focus-visible { outline:3px solid #f4c95d !important; outline-offset:3px; }
+button:disabled { opacity:.38 !important; filter:saturate(.4); }
+.go {
+  color:#20180f !important;
+  background:linear-gradient(135deg,#ffd36b 0%,#ff873d 58%,#e65a2e 100%) !important;
+  border:1px solid #ffe2a1 !important;
+  box-shadow:0 5px 0 #8e3d25,0 13px 28px rgba(229,91,46,.2) !important;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+}
+.go:hover:not(:disabled) { filter:brightness(1.12) saturate(1.08); }
+input,select { padding:14px 16px !important; background:#101e17 !important; }
+input::placeholder { color:#819487 !important; }
+#preview {
+  width:min(100%,520px);
+  align-self:center;
+  min-height:210px;
+  justify-content:center;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(244,201,93,.17),transparent 55%),
+    linear-gradient(145deg,#2c4936,#17291f 70%) !important;
+  border:1px solid #617b5d !important;
+  border-radius:28px !important;
+  padding:24px !important;
+  box-shadow:0 22px 55px #0006,inset 0 1px #ffffff20 !important;
+  overflow:hidden;
+}
+#preview:after {
+  content:"🏔️  PRÉPARE TON AVENTURE  🏔️";
+  color:#e7c77b;
+  font:800 9px/1.4 Inter,sans-serif;
+  letter-spacing:.2em;
+}
+#preview svg.big { height:260px !important; filter:drop-shadow(0 18px 16px #0008); }
+#preview svg.mid { height:170px !important; filter:drop-shadow(0 14px 14px #0008); }
+#banner {
+  border-radius:20px !important;
+  padding:18px 22px !important;
+  min-height:88px;
+  background:linear-gradient(115deg,var(--c),color-mix(in srgb,var(--c),#101a14 38%)) !important;
+  border:1px solid #ffffff50 !important;
+  box-shadow:0 13px 32px #0005,inset 0 1px #ffffff25 !important;
+}
+#banner .d { font-size:clamp(29px,5vw,42px) !important; letter-spacing:.015em; }
+#banner small { font-size:12px !important; font-weight:700; letter-spacing:.05em; }
+#event {
+  border:1px solid rgba(255,255,255,.2) !important;
+  border-radius:17px !important;
+  padding:13px 16px !important;
+  background:linear-gradient(105deg,#34583d,#203c2c 60%,#293b2c) !important;
+  box-shadow:0 10px 25px #0004,inset 0 1px #ffffff1a !important;
+}
+#event .emoji { font-size:34px !important; filter:drop-shadow(0 4px 5px #0005); }
+#event b { font-size:22px !important; letter-spacing:.04em; }
+#event small { font-size:12px !important; }
+#board {
+  border:2px solid #68816a !important;
+  border-radius:24px !important;
+  overflow:hidden;
+  background:#243f32 !important;
+  box-shadow:0 20px 42px #0007,inset 0 1px #ffffff20 !important;
+  position:relative;
+}
+#board:after {
+  content:"PARCOURS OFFICIEL";
+  position:absolute;
+  top:10px;left:12px;
+  color:#fff1cf;
+  background:rgba(13,29,20,.72);
+  border:1px solid #ffffff35;
+  border-radius:999px;
+  padding:6px 9px;
+  font:800 8px/1 Inter,sans-serif;
+  letter-spacing:.16em;
+  pointer-events:none;
+}
+#board svg { display:block; width:100%; height:auto; }
+#players {
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:10px !important;
+}
+.pl {
+  background:linear-gradient(145deg,#263d30,#17271f) !important;
+  border:1px solid #48614e !important;
+  border-left:5px solid var(--c) !important;
+  border-radius:16px !important;
+  padding:11px 12px !important;
+  box-shadow:0 8px 20px #0003,inset 0 1px #ffffff0d !important;
+}
+.pl.on {
+  background:linear-gradient(145deg,#3b573d,#233c2b) !important;
+  border-color:var(--c) !important;
+  box-shadow:0 0 0 2px var(--c),0 12px 25px #0005 !important;
+  transform:translateY(-3px);
+}
+.pl .d { color:#fff2d8 !important; font-size:21px !important; }
+.pl .status { margin-top:7px; }
+.pips { color:#f5c95c !important; letter-spacing:2px; }
+#atout {
+  background:linear-gradient(110deg,#5b4721,#30331e) !important;
+  border:1px solid #d5ad4e !important;
+  border-radius:17px !important;
+  padding:12px 14px !important;
+  box-shadow:0 10px 22px #0004 !important;
+}
+.atout {
+  background:linear-gradient(120deg,#304b38,#1b3024) !important;
+  border:1px solid #58765b !important;
+  border-radius:16px !important;
+  min-height:76px;
+}
+#stage {
+  min-height:190px !important;
+  border:1px solid #536b57 !important;
+  border-radius:22px !important;
+  padding:20px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(244,201,93,.1),transparent 65%),
+    linear-gradient(145deg,#263e30,#14251c) !important;
+  box-shadow:inset 0 1px #ffffff12,0 12px 28px #0004 !important;
+}
+#stage strong { color:#fff2d9 !important; font-size:15px !important; }
+#stage .card { width:132px !important; filter:drop-shadow(0 15px 15px #0007); }
+#hand {
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:clamp(7px,1.4vw,15px) !important;
+  padding:clamp(10px,2vw,18px) !important;
+  border:1px solid #435b49 !important;
+  border-radius:22px !important;
+  background:linear-gradient(145deg,rgba(24,43,32,.96),rgba(10,22,16,.96)) !important;
+  box-shadow:0 15px 34px #0005,inset 0 1px #ffffff12 !important;
+}
+.card {
+  border:2px solid #f3e8cc !important;
+  border-radius:15px !important;
+  box-shadow:0 9px 18px #0007 !important;
+  background:var(--k) !important;
+}
+.card:after { inset:5px !important; border:1px solid #ffffff88 !important; border-radius:9px !important; }
+.card .art { padding:7px !important; }
+.card .nm {
+  min-height:38px !important;
+  padding:4px !important;
+  background:linear-gradient(180deg,#fff8e9,#e8ddc4) !important;
+  color:#1b2c22 !important;
+  font-size:clamp(11px,1.4vw,16px) !important;
+  letter-spacing:.025em;
+}
+.card .tg { padding:5px 3px !important; font-size:9px !important; letter-spacing:.11em !important; }
+.card.botte { border-color:#ffda69 !important; box-shadow:0 0 0 2px #f4c95d70,0 10px 22px #0007 !important; }
+.card.special { border-color:#ffe08a !important; }
+#hand .card.sel { transform:translateY(-13px) scale(1.04) !important; box-shadow:0 0 0 3px #f4c95d,0 20px 28px #0008 !important; }
+#hand .card.off { filter:grayscale(.85) brightness(.65) !important; }
+#deckinfo { gap:8px !important; color:#b6c4b5 !important; }
+#deckinfo span { padding:7px 11px !important; border:1px solid #405a47 !important; border-radius:999px !important; background:#17281f !important; font-weight:700; }
+.row { gap:10px !important; }
+details {
+  border:1px solid #3c5744 !important;
+  border-radius:17px !important;
+  padding:15px 17px !important;
+  background:linear-gradient(145deg,#1c3025,#13231b) !important;
+  color:#b7c5b7 !important;
+}
+details summary { color:#f4ca67 !important; }
+.code {
+  color:#f6d276 !important;
+  background:linear-gradient(145deg,#253c2c,#17291e);
+  border:1px solid #58704f;
+  border-radius:20px;
+  padding:20px !important;
+  box-shadow:inset 0 1px #ffffff15,0 12px 25px #0004;
+}
+.seat { padding:10px 12px; border:1px solid #405b48; border-radius:14px; background:#1b3023; }
+.opt { padding:10px 12px; border:1px solid #3c5544; border-radius:14px; background:#17291f; }
+.opt button[aria-pressed=true] { outline:3px solid #f4c95d !important; }
+.warn { color:#ff9b7c !important; }
+@media (min-width:820px) {
+  #app:has(#board) {
+    display:grid !important;
+    grid-template-columns:minmax(0,1.45fr) minmax(280px,.85fr);
+    align-content:start;
+    column-gap:18px !important;
+    row-gap:14px !important;
+  }
+  #app:has(#board):before,#app:has(#board)>#banner,#app:has(#board)>#net,
+  #app:has(#board)>#event,#app:has(#board)>#atout,#app:has(#board)>#stage,
+  #app:has(#board)>#hand,#app:has(#board)>#deckinfo,#app:has(#board)>details,
+  #app:has(#board):after { grid-column:1/-1; }
+  #app:has(#board)>#board { grid-column:1; grid-row:auto; }
+  #app:has(#board)>#players { grid-column:2; grid-row:auto; align-content:start; grid-template-columns:1fr !important; }
+  #app:has(#board)>#stage { min-height:160px !important; }
+}
+@media (max-width:560px) {
+  #app { padding:16px 12px 30px !important; gap:12px !important; }
+  #app:before { font-size:8px !important; letter-spacing:.16em !important; }
+  h1 { font-size:54px !important; }
+  #preview { min-height:170px; padding:16px !important; }
+  #preview svg.mid { height:135px !important; }
+  #players { gap:7px !important; }
+  .pl { padding:8px !important; }
+  .pl .d { font-size:17px !important; }
+  #hand { gap:6px !important; padding:8px !important; }
+  .card .nm { min-height:29px !important; font-size:11px !important; }
+  .card .tg { font-size:7px !important; }
+  #banner { padding:14px 16px !important; }
+  #stage { min-height:150px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*:before,*:after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
+
 </style></head><body><main id="app"><p>Chargement…</p></main>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
