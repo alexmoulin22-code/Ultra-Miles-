@@ -1,8 +1,0 @@
---- a/index.html
-+++ b/index.html
-@@ -345,1 +345,1 @@
--const DEF={skin:1,hat:1,hatC:4,tee:1,vest:7,short:6,shoe:0,poles:1,lamp:0,specs:0,hair:0,hairC:1,beard:0,bottom:0,sleeve:0,sock:0,gaiter:0,watch:1,bib:0};
-+const DEF={face:0,skin:1,hat:1,hatC:4,tee:1,vest:7,short:6,shoe:0,poles:1,lamp:0,specs:0,hair:0,hairC:1,beard:0,bottom:0,sleeve:0,sock:0,gaiter:0,watch:1,bib:0};
-@@ -352,1 +352,1 @@
--const clean=a=>Object.fromEntries(OPT.map(([,k,l])=>[k,a&&Number.isInteger(a[k])&&a[k]>=0&&a[k]<l.length?a[k]:DEF[k]]));
-+const clean=a=>Object.fromEntries(OPT.map(([,k,l])=>[k,a&&Number.isInteger(a[k])&&a[k]>=0&&a[k]<l.length?a[k]:(DEF[k]??0)]));
