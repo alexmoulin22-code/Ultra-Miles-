@@ -224,7 +224,7 @@ if(c.t==="special"){
  if(c.id==="batons"&&me.nextBoost)return"Tes bâtons sont déjà prêts";
  return""
 }
-if(c.t==="attaque"){const ok=i=>{const o=S.p[i];return i!==p&&!o.shield&&!o.imm.includes(c.h)&&!(c.h===MUR?o.mur:o.block!==null)};
+if(c.t==="attaque"){const ok=i=>{const o=S.p[i];return i!==p&&!o.imm.includes(c.h)&&!(c.h===MUR?o.mur:o.block!==null)};
 if(t!==undefined)return S.p[t]&&ok(t)?"":"Cible impossible";return S.p.some((_,i)=>ok(i))?"":"Aucun adversaire à piéger"}
 return""}
 function apply(i,discard,t){const p=S.turn,me=S.p[p],c=me.hand[i];if(!c||!ready()||S.end!==null||(!discard&&why(p,c,c.t==="attaque"?t??-1:undefined)))return false;
