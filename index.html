@@ -90,6 +90,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 .sheet-head{display:flex;gap:10px;align-items:flex-start}.sheet-head .card{width:66px;flex:none}.sheet-head>div:nth-child(2){flex:1;min-width:0}.sheet-head p{margin:4px 0 0;font-size:14px}
 #close{min-height:36px;width:36px;padding:0;flex:none}
 #sheet button:not(.go){background:#ecdcbc;color:#2b1d14;border-color:#d3bd93}#sheet .warn{color:#b3361a;text-align:center}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.goals button{display:flex;flex-direction:column;align-items:center;font-size:12px}.goals b{font-size:18px}.goals [aria-pressed=true]{outline:3px solid var(--gold)}
 </style></head><body><main id="app"><p>Chargement…</p></main>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
@@ -189,6 +190,8 @@ const MAPS={
  montagne:{icon:"🏔️",name:"Montagne",events:["neve","neige","pierrier","descente","ravito","calme"],pts:[[12,172],[55,128],[92,148],[138,72],[172,112],[218,46],[252,104],[288,74],[344,132]]},
  nuit:{icon:"🌙",name:"Nuit",events:["sanglier","boue","brouillard","lune","ravito","calme"],pts:[[12,164],[58,132],[100,156],[145,104],[188,140],[228,92],[262,130],[300,108],[344,150]]},
  plaine:{icon:"🌾",name:"Plaine",events:["boue","pluie","vent","public","ravito","calme"],pts:[[12,166],[58,150],[100,162],[142,138],[188,156],[228,136],[266,154],[304,140],[344,150]]}};
+const GOALS=[[40,"Trail court"],[70,"Ultra"],[100,"100 miles"]];
+const goal=()=>S&&S.goal||100;
 const mapId=b=>MAPS[b]?b:"montagne";
 const ev=()=>EV[S.event?.id]||EV.calme;
 function newEvent(){const pool=MAPS[mapId(S.board)].events.filter(id=>id!==S.event?.id);S.event={id:pool[Math.random()*pool.length|0]};
@@ -210,7 +213,7 @@ function draw(p){
 }
 function distanceCost(v){return Math.max(0,cost(v)+(ev().cost?.[v]||0))}
 
-function newGame(seats,n,map){S={n,id:Math.random().toString(36).slice(2,10),board:mapId(map),actions:0,deck:deck(),bin:[],turn:0,last:null,end:null,log:"Le départ est donné !",event:{id:"calme"},p:seats.map((x,i)=>({look:x.look||botLook(i),uid:x.uid||null,n:x.n,ai:!x.uid,km:0,e:MAX,block:null,mur:false,imm:[],hand:[],at:x.uid?null:anyAtout(),used:false,shield:false,nextBoost:0}))};
+function newGame(seats,n,map,dist){S={n,goal:GOALS.some(g=>g[0]===dist)?dist:100,id:Math.random().toString(36).slice(2,10),board:mapId(map),actions:0,deck:deck(),bin:[],turn:0,last:null,end:null,log:"Le départ est donné !",event:{id:"calme"},p:seats.map((x,i)=>({look:x.look||botLook(i),uid:x.uid||null,n:x.n,ai:!x.uid,km:0,e:MAX,block:null,mur:false,imm:[],hand:[],at:x.uid?null:anyAtout(),used:false,shield:false,nextBoost:0}))};
 newEvent();if(S.event.id==="sanglier")S.event={id:"calme"};
 for(let i=0;i<6;i++)S.p.forEach((_,p)=>draw(p));draw(0);return S}
 function why(p,c,t){const me=S.p[p];
@@ -234,7 +237,7 @@ else{S.last={p,c};
 if(c.t==="dist"){
  const weather=ev().bonus?.[c.v]||0;
  const boost=me.nextBoost||0,move=Math.max(1,c.v+weather)+boost;me.nextBoost=0;
- me.km=Math.min(100,me.km+move);me.e-=distanceCost(c.v);
+ me.km=Math.min(goal(),me.km+move);me.e-=distanceCost(c.v);
  txt=`${me.n} avance de ${move} mi`
 }
 if(c.t==="parade"){c.h===MUR?me.mur=false:me.block=null;txt=`${me.n} se répare : ${name(c)}`}
@@ -247,18 +250,18 @@ if(c.t==="attaque"){
 if(c.t==="botte"){me.imm.push(c.h);if(c.h===MUR)me.mur=false;else if(me.block===c.h)me.block=null;again=true;txt=`${me.n} sort sa botte ${name(c)} et rejoue !`}
 if(c.t==="special"){
  if(c.id==="gel"){const gain=Math.min(2,MAX-me.e);me.e+=gain;txt=`🧃 ${me.n} récupère ${gain} ⚡ avec son gel !`}
- if(c.id==="raccourci"){me.km=Math.min(100,me.km+8);txt=`🧭 ${me.n} trouve une trace secrète : +8 mi !`}
- if(c.id==="sprint"){me.e--;me.km=Math.min(100,me.km+5);txt=`💨 ${me.n} déclenche un sprint : +5 mi !`}
+ if(c.id==="raccourci"){me.km=Math.min(goal(),me.km+8);txt=`🧭 ${me.n} trouve une trace secrète : +8 mi !`}
+ if(c.id==="sprint"){me.e--;me.km=Math.min(goal(),me.km+5);txt=`💨 ${me.n} déclenche un sprint : +5 mi !`}
  if(c.id==="boussole"){me.block=null;me.mur=false;txt=`🧭 ${me.n} retrouve le bon chemin et sort du piège !`}
  if(c.id==="frontale"){me.shield=true;txt=`🔦 ${me.n} allume sa frontale : prochaine attaque annulée !`}
  if(c.id==="batons"){me.nextBoost=5;txt=`🥢 ${me.n} prépare ses bâtons : +5 mi sur la prochaine distance !`}
- if(c.id==="fanclub"){me.km=Math.min(100,me.km+3);me.e=Math.min(MAX,me.e+1);txt=`📣 Le public pousse ${me.n} : +3 mi et +1 ⚡ !`}
+ if(c.id==="fanclub"){me.km=Math.min(goal(),me.km+3);me.e=Math.min(MAX,me.e+1);txt=`📣 Le public pousse ${me.n} : +3 mi et +1 ⚡ !`}
 }
 if(c.t!=="botte")S.bin.push(c)
 }
 if(S.event?.id==="public")me.e=Math.min(MAX,me.e+1);
 S.log=txt;S.n++;eventTick();
-if(me.km>=100)S.end=p;else{S.turn=again?p:(p+1)%S.p.length;draw(S.turn)}
+if(me.km>=goal())S.end=p;else{S.turn=again?p:(p+1)%S.p.length;draw(S.turn)}
 return true}
 function aiMove(){const p=S.turn,me=S.p[p];
 if(!me.used&&me.at!=="mental"){const lead=S.p.map((o,i)=>i).filter(i=>i!==p&&S.p[i].e>1).sort((a,b)=>S.p[b].km-S.p[a].km)[0];
@@ -267,10 +270,10 @@ if(go&&power(lead)&&S.end!==null)return true}
 const target=c=>S.p.map((o,i)=>i).filter(i=>!why(p,c,i)).sort((a,b)=>S.p[b].km-S.p[a].km)[0];
 const score=c=>{
  if(why(p,c))return -1;
- if(c.t==="dist"){const bonus=me.nextBoost||0;return me.km+c.v+bonus>=100?150:30+c.v+bonus-distanceCost(c.v)*4}
+ if(c.t==="dist"){const bonus=me.nextBoost||0;return me.km+c.v+bonus>=goal()?150:30+c.v+bonus-distanceCost(c.v)*4}
  if(c.t==="parade")return 80;
  if(c.t==="botte")return 48;
- if(c.t==="special")return ({gel:Math.min(2,MAX-me.e)*13,raccourci:me.km>=75?115:58,sprint:me.km>=90?120:48,boussole:92,frontale:me.km>=50?43:25,batons:42,fanclub:45})[c.id]||30;
+ if(c.t==="special")return ({gel:Math.min(2,MAX-me.e)*13,raccourci:me.km>=goal()-25?115:58,sprint:me.km>=goal()-10?120:48,boussole:92,frontale:me.km>=goal()/2?43:25,batons:42,fanclub:45})[c.id]||30;
  return 40+S.p[target(c)].km/4
 };
 let best=0;me.hand.forEach((c,i)=>{if(score(c)>score(me.hand[best]))best=i});
@@ -280,7 +283,7 @@ let worst=0;me.hand.forEach((c,i)=>{if(keep(c,i)<keep(me.hand[worst],worst))wors
 
 /* plateau */
 let PTS=MAPS.montagne.pts;
-function at(km){const seg=PTS.slice(1).map((b,i)=>Math.hypot(b[0]-PTS[i][0],b[1]-PTS[i][1]));let d=seg.reduce((a,b)=>a+b)*km/100;for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const a=PTS[i],b=PTS[i+1],k=d/seg[i];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}d-=seg[i]}}
+function at(km){const seg=PTS.slice(1).map((b,i)=>Math.hypot(b[0]-PTS[i][0],b[1]-PTS[i][1]));let d=seg.reduce((a,b)=>a+b)*km/goal();for(let i=0;i<seg.length;i++){if(d<=seg[i]||i===seg.length-1){const a=PTS[i],b=PTS[i+1],k=d/seg[i];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}d-=seg[i]}}
 const ph=d=>`animation-duration:${d}s;animation-delay:-${(Date.now()/1000%d).toFixed(2)}s`;
 let shown=[],raf=0;
 const place=i=>{const[x,y]=at(shown[i]),stack=shown.slice(0,i).filter(k=>Math.abs(k-shown[i])<6).length;return`translate(${(x+stack*15).toFixed(1)} ${(y-stack*6).toFixed(1)})`};
@@ -306,16 +309,16 @@ let fx="";
 if(e==="pluie")fx=many(60,(i,x,y)=>`<g class="fall" style="${ph(.55+(i%4)*.08)}"><path d="M${x} ${y+(i%3)*60}l-3 12M${x} ${y+200}l-3 12" stroke="#dcefff" stroke-width="1.2" opacity=".75"/></g>`);
 if(e==="neige")fx=many(50,(i,x,y)=>`<g class="fall" style="${ph(3+(i%5)*.4)}"><circle cx="${x}" cy="${y}" r="2" fill="#fff"/><circle cx="${x}" cy="${y+200}" r="2" fill="#fff"/></g>`);
 if(e==="brouillard")fx=[70,120,165].map((y,i)=>`<g class="cloud" style="${ph(18+i*6)}"><ellipse cy="${y}" rx="110" ry="18" fill="#e8eef0" opacity=".5"/></g>`).join("");
-if(e==="neve")fx=[30,62].map(k=>{const[x,y]=at(k);return`<ellipse cx="${x}" cy="${y+3}" rx="24" ry="8" fill="#f2fbff" stroke="#a9d4ec"/>`}).join("");
-if(e==="boue")fx=[20,45,72].map(k=>{const[x,y]=at(k);return`<ellipse cx="${x}" cy="${y+2}" rx="18" ry="6" fill="#6b4a2b"/>`}).join("");
-if(e==="pierrier")fx=[34,38,42,46,66,70].map(k=>{const[x,y]=at(k);return rock(x,y+5,.8)}).join("");
+if(e==="neve")fx=[.3,.62].map(x=>x*goal()).map(k=>{const[x,y]=at(k);return`<ellipse cx="${x}" cy="${y+3}" rx="24" ry="8" fill="#f2fbff" stroke="#a9d4ec"/>`}).join("");
+if(e==="boue")fx=[.2,.45,.72].map(x=>x*goal()).map(k=>{const[x,y]=at(k);return`<ellipse cx="${x}" cy="${y+2}" rx="18" ry="6" fill="#6b4a2b"/>`}).join("");
+if(e==="pierrier")fx=[.34,.38,.42,.46,.66,.7].map(x=>x*goal()).map(k=>{const[x,y]=at(k);return rock(x,y+5,.8)}).join("");
 if(e==="sanglier"){const[x,y]=at(Math.max(...S.p.map(q=>q.km)));fx=`<text x="${Math.min(330,x+14)}" y="${y+16}" font-size="28">🐗</text>`}
 const hit=S.hit!=null&&S.n!==seen;
 return`<svg viewBox="0 0 360 200" class="${hit?"shake":""}" role="img" aria-label="${S.p.map(q=>esc(q.n)+" "+q.km+" miles").join(", ")}">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset=".75" stop-color="${sky[1]}"/></linearGradient></defs>
 <rect width="360" height="200" fill="url(#sky)"/>${sun}${cloud(30,1,38)}${cloud(58,.6,57)}${land}${ground}
 <path d="${line}" fill="none" stroke="#e8d3a0" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path class="trail" d="${line}" fill="none" stroke="#c2562a" stroke-width="2" stroke-dasharray="4 8" style="${ph(1)}"/>
-${[25,50,75].map(k=>{const[x,y]=at(k);return`<circle cx="${x}" cy="${y}" r="3" fill="#fff"/><text x="${x}" y="${y+16}" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0007" stroke-width="2" paint-order="stroke">${k}</text>`}).join("")}
+${[1,2,3].map(x=>Math.round(goal()*x/4)).map(k=>{const[x,y]=at(k);return`<circle cx="${x}" cy="${y}" r="3" fill="#fff"/><text x="${x}" y="${y+16}" font-size="9" font-weight="800" text-anchor="middle" fill="#fff" stroke="#0007" stroke-width="2" paint-order="stroke">${k}</text>`}).join("")}
 <path d="M332 ${PTS[8][1]}v-36h24v36" fill="none" stroke="#fff" stroke-width="3"/><rect x="329" y="${PTS[8][1]-42}" width="30" height="12" rx="2" fill="#e0483b"/><text x="344" y="${PTS[8][1]-33}" font-size="8" font-weight="800" text-anchor="middle" fill="#fff">100</text>
 ${fx}
 ${S.p.map((q,i)=>`<g id="r${i}" transform="${place(i)}"><ellipse cy="1" rx="12" ry="3.5" fill="#0006"/>${i===S.turn&&S.end===null?`<ellipse class="halo" cy="1" rx="18" ry="6" fill="none" stroke="#fff" stroke-width="2.5" style="${ph(1.2)}"/>`:""}${sprite(q.look,q.block===null&&S.end===null)}<circle cy="-72" r="7" fill="${COL[i]}" stroke="#fff" stroke-width="1.5"/><text y="-69" font-size="8" font-weight="800" text-anchor="middle" fill="#fff">${esc([...q.n][0].toUpperCase())}</text>${q.block!==null||q.mur?`<text x="10" y="-42" font-size="14">${q.block!==null?"💥":"🧱"}</text>`:""}${night?`<circle class="halo" cx="2" cy="-52" r="5" fill="#ffe9a0" opacity=".55" style="${ph(.9)}"/>`:""}</g>`).join("")}
@@ -337,7 +340,7 @@ return""}
 function power(t){const p=S.turn,me=S.p[p];if(S.end!==null||powerWhy(p,me.at==="barre"?t??-1:undefined))return false;
 me.used=true;let txt=`${AT[me.at][0]} ${me.n} dévoile ${AT[me.at][1]} !`;
 if(me.at==="souffle")me.e=MAX;
-if(me.at==="raccourci"){me.km=Math.min(100,me.km+10);if(me.km>=100)S.end=p}
+if(me.at==="raccourci"){me.km=Math.min(goal(),me.km+10);if(me.km>=goal())S.end=p}
 if(me.at==="sac"){const k=me.hand.length;S.bin.push(...me.hand.splice(0));for(let i=0;i<k;i++)draw(p)}
 if(me.at==="barre"){S.p[t].e=0;txt+=` ${S.p[t].n} est à plat.`;S.hit=t}else S.hit=null;
 if(S.event?.id==="public")me.e=Math.min(MAX,me.e+1);S.last={p,c:null};S.log=txt;S.n++;eventTick();return true}
@@ -522,7 +525,7 @@ ref.on("value",snap=>{room=snap.val();if(!room){leave();return}
 const before=S?S.turn:null;S=room.game?JSON.parse(room.game):null;
 if(S&&S.n!==seen){if(!(sel!==null&&S.last&&S.last.p!==mySeat()))sel=null;if(mySeat()===S.turn&&before!==S.turn&&navigator.vibrate)navigator.vibrate(200)}
 render();if(S)seen=S.n;schedule()},fail)}
-function schedule(){clearTimeout(aiTimer);if(!isHost()||!S||!ready()||S.end!==null||!S.p[S.turn].ai)return;const n=S.n;aiTimer=setTimeout(()=>act(n,aiMove),2200)}
+function schedule(){clearTimeout(aiTimer);if(!S||!ready()||S.end!==null||!S.p[S.turn].ai||!(isHost()||mySeat()>=0))return;const n=S.n;aiTimer=setTimeout(()=>act(n,aiMove),2200+(isHost()?0:4000+1500*mySeat()))}
 function leave(){boardPage=false;sel=null;clearTimeout(aiTimer);if(ref)ref.off();ref=room=S=code=null;seen=-1;store("u100room",null);home()}
 function myName(){const n=$("name").value.trim();if(!n){note="Écris d'abord ton prénom.";home();return null}store("u100name",n);return n}
 async function create(){const n=myName();if(!n)return;try{const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let c,snap;
@@ -537,7 +540,7 @@ if(!res.committed){note="La partie est complète.";return home()}}
 note="";watch(c)}catch(e){fail(e)}}
 const humans=()=>Object.entries(room.players||{}).sort((a,b)=>a[1].at-b[1].at).map(([id,p])=>({uid:id,n:p.n,look:clean(p.look)}));
 function seatsNow(){const h=humans();return h.concat(Array.from({length:Math.min(room.bots||0,4-h.length)},(_,i)=>({n:"Robot "+(i+1)})))}
-const launch=()=>ref.child("game").set(JSON.stringify(newGame(seatsNow(),(S?S.n:0)+1,room.board))).catch(fail);
+const launch=()=>ref.child("game").set(JSON.stringify(newGame(seatsNow(),(S?S.n:0)+1,room.board,room.goal))).catch(fail);
 
 /* classement : une ligne par téléphone, rangée sous rooms/_CLASSEMENT (mêmes règles Firebase que les parties) */
 const recorded=new Set();
@@ -577,7 +580,7 @@ const land=k==="montagne"?`<path d="M0 90L70 22L115 66L190 8L260 70L305 34L360 8
 :`<circle cx="304" cy="26" r="14" fill="#ffd34d"/><path d="M0 70Q90 46 180 66T360 58V100H0Z" fill="#a9c56c"/><path d="M0 84Q100 66 200 82T360 76V100H0Z" fill="#d9bd58"/><path d="M0 95Q90 85 180 95T360 91" fill="none" stroke="#5fb0d8" stroke-width="6"/><path d="M50 56h24v16H50Z" fill="#f1e3c4"/><path d="M47 57L62 46L77 57Z" fill="#b5523a"/>`;
 return`<svg viewBox="0 0 360 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="100" fill="${sky[0]}"/><rect y="40" width="360" height="60" fill="${sky[1]}" opacity=".6"/>${land}<path d="M10 92Q80 70 150 86T290 76T352 84" fill="none" stroke="#f0d39a" stroke-width="4" stroke-dasharray="9 6" stroke-linecap="round"/></svg>`}
 const rulesHTML=()=>`<section class="rules"><h2>Comment jouer</h2>
-<ol><li><span>🏁</span><div><b>Objectif : 100 miles</b>Le premier arrivé gagne.</div></li>
+<ol><li><span>🏁</span><div><b>Objectif : 40, 70 ou 100 miles</b>Le premier arrivé gagne.</div></li>
 <li><span>👆</span><div><b>À ton tour</b>Touche une carte pour voir son effet, puis joue-la ou défausse-la (+1 ⚡).</div></li>
 <li><span>⚡</span><div><b>3 points d'énergie</b>10 mi coûtent 1 ⚡, 20 mi en coûtent 2.</div></li>
 <li><span>🎒</span><div><b>Atout secret</b>Choisi au départ, utilisable une fois.</div></li></ol>
@@ -585,7 +588,7 @@ const rulesHTML=()=>`<section class="rules"><h2>Comment jouer</h2>
 <p>Une attaque te bloque jusqu'à la parade. Le Mur limite à 5 mi. Le plateau lance un événement toutes les 6 actions.</p></section>`;
 
 function home(){if(ranking)return;const q=new URLSearchParams(location.search).get("partie")||"",n=$("name")?$("name").value:store("u100name")||"",c=$("code")?$("code").value:q;
-app().innerHTML=`<div class="hero">${hero()}<div><h1>Ultra Borné</h1><p>Le premier au 100 miles</p></div></div>${warn()}<input id="name" placeholder="Ton prénom de coureur" aria-label="Ton prénom" maxlength="12" value="${esc(n)}">
+app().innerHTML=`<div class="hero">${hero()}<div><h1>Ultra Borné</h1><p>Cours jusqu'au 100 miles</p></div></div>${warn()}<input id="name" placeholder="Ton prénom de coureur" aria-label="Ton prénom" maxlength="12" value="${esc(n)}">
 <button class="go" id="create">Créer une course</button>
 <div class="row"><input id="code" placeholder="Code" aria-label="Code de la partie" maxlength="5" autocapitalize="characters" value="${esc(c)}" style="flex:1;width:auto"><button id="join" style="flex:0 0 auto">Rejoindre</button></div>
 ${rulesHTML()}
@@ -607,12 +610,14 @@ on("next",()=>{boardPage=true;render();window.scrollTo(0,0)});on("edit",()=>edit
 function boardScreen(seats,map){const y=window.scrollY;
 app().innerHTML=`<h1>Choisis ton terrain</h1>${warn()}
 ${Object.entries(MAPS).map(([k,m])=>`<button class="mapcard" data-map="${k}" aria-pressed="${k===map}">${mapArt(k)}<b>${m.icon} ${m.name}${k===map?" ✓":""}</b><ul>${m.events.filter(e=>e!=="calme").map(e=>`<li><span>${EV[e].icon}</span><span><strong>${EV[e].name}</strong> ${EV[e].desc}</span></li>`).join("")}</ul></button>`).join("")}
+<h2>Distance</h2><div class="goals">${GOALS.map(([g,l])=>`<button data-goal="${g}" aria-pressed="${g===(room.goal||100)}"><b>${g} mi</b>${l}</button>`).join("")}</div>
 <div class="startbar"><button id="back">← Retour</button><button class="go" id="start" ${seats.length>1?"":"disabled"}>Prendre le départ</button></div>`;
 window.scrollTo(0,y);
+app().querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>ref.child("goal").set(+b.dataset.goal));
 app().querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>ref.child("board").set(b.dataset.map));
 on("back",()=>{boardPage=false;render()});on("start",()=>{boardPage=false;launch()})}
 function picking(){const me=mySeat(),done=S.p.filter(q=>q.at).length;
-app().innerHTML=`<h1>Ton atout secret</h1>${warn()}${me>=0&&!S.p[me].at?`<div class="sub">Un seul usage. Les autres ne le voient pas.</div>${Object.entries(AT).map(([k,a])=>`<button class="atout" data-a="${k}"><span>${a[0]}</span><b>${a[1]}</b><small>${a[2]}</small></button>`).join("")}`:`<div class="sub">Atout choisi 🤫 ${done}/${S.p.length} coureurs prêts</div>${isHost()?`<button id="force">Ne plus attendre</button>`:""}`}<button class="link" id="quit">Quitter</button>`;
+app().innerHTML=`<h1>Ton atout secret</h1>${warn()}${me>=0&&!S.p[me].at?`<div class="sub">Un seul usage. Les autres ne le voient pas.</div>${Object.entries(AT).map(([k,a])=>`<button class="atout" data-a="${k}"><span>${a[0]}</span><b>${a[1]}</b><small>${a[2]}</small></button>`).join("")}`:`<div class="sub">Atout choisi 🤫 ${done}/${S.p.length} coureurs prêts</div>${isHost()||mySeat()>=0?`<button id="force">Ne plus attendre</button>`:""}`}<button class="link" id="quit">Quitter</button>`;
 app().querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>choose(me,b.dataset.a));
 on("force",()=>act(S.n,()=>{S.p.forEach(q=>q.at=q.at||anyAtout())}));on("quit",leave)}
 let rulesOpen=false;
@@ -630,7 +635,7 @@ const p=S.turn,q=S.p[p],me=mySeat(),ended=S.end!==null,mine=!ended&&me===p;
 if(ended)record();
 const title=ended?(S.end===me?"Victoire !":`${esc(S.p[S.end].n)} gagne`):mine?"À toi !":`Tour de ${esc(q.n)}`;
 const sub=ended?"🏁 Finisher":mine?"Choisis une carte":q.ai?"Réflexion…":"Patiente";
-const stage=ended?`<strong>${[...S.p].sort((a,b)=>b.km-a.km).map((x,i)=>`${i+1}. ${esc(x.n)} · ${x.km} mi`).join("<br>")}</strong><div class="row">${isHost()?`<button class="go" id="again">Revanche</button>`:""}<button id="quit">Quitter</button></div>`
+const stage=ended?`<strong>${[...S.p].sort((a,b)=>b.km-a.km).map((x,i)=>`${i+1}. ${esc(x.n)} · ${x.km} mi`).join("<br>")}</strong><div class="row">${isHost()||mySeat()>=0?`<button class="go" id="again">Revanche</button>`:""}<button id="quit">Quitter</button></div>`
 :`${S.last&&S.last.c?cardHTML(S.last.c):""}<strong aria-live="polite">${esc(S.log)}</strong>`;
 const hand=me>=0?S.p[me].hand:[],c=!ended&&sel!==null?hand[sel]:null,err=c?(mine?why(p,c):"Ce n'est pas encore ton tour."):"";
 let acts="";
@@ -649,8 +654,8 @@ app().innerHTML=`<div id="banner" style="--c:${COL[ended?S.end:p]}"><div class="
 <div id="stage" class="${S.n===seen?"still":""}">${stage}</div>
 <div id="hand">${ended?"":hand.map((k,i)=>cardHTML(k,"button",(mine&&why(me,k)?"off ":"")+(sel===i?"sel":""))).join("")}</div>
 ${atout}
-${isHost()&&!ended&&!q.ai&&!mine?`<button class="link" id="bot">${esc(q.n)} ne répond plus ?</button>`:""}
-<details ${rulesOpen?"open":""}><summary>Règles et options</summary><p>Premier à 100 miles. À ton tour, joue ou défausse une carte. 10 mi coûtent 1 ⚡, 20 mi 2 ⚡. Défausser rend 1 ⚡.</p><p>Une attaque bloque jusqu'à la parade. Le Mur limite à 5 mi. Une botte protège et fait rejouer. L'événement change toutes les 6 actions.</p><p>Chances à chaque pioche : 2 et 5 mi 12 %, 8 mi 11 %, 10 mi 10 %, 20 mi 5 %, parades 22 %, attaques 16 %, spéciales 9 %, bottes 3 %.</p><p>En pioche : ${S.deck.length} cartes.</p><button id="out">Quitter la course</button></details>${acts}`;
+${me>=0&&!ended&&!q.ai&&!mine?`<button class="link" id="bot">${esc(q.n)} ne répond plus ?</button>`:""}
+<details ${rulesOpen?"open":""}><summary>Règles et options</summary><p>Premier à ${goal()} miles. À ton tour, joue ou défausse une carte. 10 mi coûtent 1 ⚡, 20 mi 2 ⚡. Défausser rend 1 ⚡.</p><p>Une attaque bloque jusqu'à la parade. Le Mur limite à 5 mi. Une botte protège et fait rejouer. L'événement change toutes les 6 actions.</p><p>Chances à chaque pioche : 2 et 5 mi 12 %, 8 mi 11 %, 10 mi 10 %, 20 mi 5 %, parades 22 %, attaques 16 %, spéciales 9 %, bottes 3 %.</p><p>En pioche : ${S.deck.length} cartes.</p><button id="out">Quitter la course</button></details>${acts}`;
 const n=S.n,sel0=sel;
 app().querySelector("details").ontoggle=x=>rulesOpen=x.target.open;
 on("pow",()=>act(n,()=>power()));app().querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>act(n,()=>power(+b.dataset.w)));
